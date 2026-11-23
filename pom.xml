@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Copyright (c) 2016, 2020 THALES GLOBAL SERVICES.
+  Copyright (c) 2016, 2026 THALES GLOBAL SERVICES.
   
   This program and the accompanying materials are made available under the
   terms of the Eclipse Public License 2.0 which is available at
@@ -27,6 +27,8 @@
 		<antrun-version>3.2.0</antrun-version>
 		<cbi-version>1.5.4</cbi-version>
 		<rcptt-version>2.8.2</rcptt-version>
+		<!-- Supports '*' and '?' wildcards. -->
+		<rcptt-tests>*.test</rcptt-tests>
 		<rcptt-runner-version>2.8.2</rcptt-runner-version>
 
 		<!-- for tycho -->
@@ -34,6 +36,13 @@
 
 		<!-- for packaging -->
 		<eclipse-repo.url>https://download.eclipse.org/releases/2023-03/</eclipse-repo.url>
+
+		<!-- The paths to the JRE(s) used for packaging the product during the build. -->
+		<jre.linux.x86_64.path>${maven.multiModuleProjectDirectory}/linuxJRE/jre</jre.linux.x86_64.path>
+		<jre.linux.aarch64.path>${maven.multiModuleProjectDirectory}/linux-aarch64JRE/jre</jre.linux.aarch64.path>
+		<jre.macosx.x86_64.path>${maven.multiModuleProjectDirectory}/macJRE/jre</jre.macosx.x86_64.path>
+		<jre.macosx.aarch64.path>${maven.multiModuleProjectDirectory}/mac-aarch64JRE/jre</jre.macosx.aarch64.path>
+		<jre.win32.x86_64.path>${maven.multiModuleProjectDirectory}/winJRE/jre</jre.win32.x86_64.path>
 
 		<!-- for junit -->
 		<capella-product-id>org.polarsys.capella.rcp.product</capella-product-id>
@@ -44,7 +53,7 @@
 
 		<!-- for JavaDoc -->
 		<javaDocPhase>none</javaDocPhase>
-		
+
 		<!-- Default target-platform-path -->
 		<target-platform-path>full</target-platform-path>
 		<calversion>2026.12.0</calversion>
@@ -72,6 +81,16 @@
 						<addMavenDescriptor>false</addMavenDescriptor>
 					</archive>
 				</configuration>
+				<executions>
+					<!-- We need the Tycho-computed buildQualifier for RCPTT to target the product archive that was built. -->
+					<execution>
+						<id>rcptt-build-qualifier</id>
+						<phase>validate</phase>
+						<goals>
+							<goal>build-qualifier</goal>
+						</goals>
+					</execution>
+				</executions>
 			</plugin>
 			<plugin>
 				<groupId>org.eclipse.tycho</groupId>
@@ -354,6 +373,60 @@
 				<module>tests/plugins</module>
 				<module>releng/plugins/org.polarsys.capella.test.site</module>
 			</modules>
+		</profile>
+		<profile>
+			<id>rcptt</id>
+			<properties>
+				<rcptt-version>2.8.2</rcptt-version>
+				<rcptt-runner-version>2.8.2</rcptt-runner-version>
+			</properties>
+			<pluginRepositories>
+				<pluginRepository>
+					<id>rcptt-releases</id>
+					<name>RCPTT Maven repository</name>
+					<url>https://repo.eclipse.org/content/repositories/rcptt-releases/</url>
+				</pluginRepository>
+			</pluginRepositories>
+			<modules>
+				<module>tests/plugins/org.polarsys.capella.test.rcptt</module>
+			</modules>
+			<build>
+				<pluginManagement>
+					<plugins>
+						<plugin>
+							<groupId>org.eclipse.rcptt</groupId>
+							<artifactId>rcptt-maven-plugin</artifactId>
+							<version>${rcptt-version}</version>
+							<extensions>true</extensions>
+							<configuration>
+								<runner>
+									<version>${rcptt-runner-version}</version>
+									<vmArgs>
+										<vmArg>-Xms256m</vmArg>
+										<vmArg>-Xmx3000m</vmArg>
+										<vmArg>-Dorg.eclipse.rcptt.runner.returnTestFailure=true</vmArg>
+									</vmArgs>
+								</runner>
+								<testOptions>
+									<execTimeout>5400</execTimeout>
+								</testOptions>
+								<aut>
+									<explicit>${maven.multiModuleProjectDirectory}/releng/plugins/org.polarsys.capella.rcp.product/target/products/org.polarsys.capella.rcp.product-${calversion}.${buildQualifier}-[platform].zip</explicit>
+								</aut>
+								<tests>
+									<test>${rcptt-tests}</test>
+								</tests>
+							</configuration>
+						</plugin>
+					</plugins>
+				</pluginManagement>
+				<plugins>
+					<plugin>
+						<groupId>org.eclipse.rcptt</groupId>
+						<artifactId>rcptt-maven-plugin</artifactId>
+					</plugin>
+				</plugins>
+			</build>
 		</profile>
 		<profile>
 			<id>sign</id>
